@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>דוחות גן כלבים</title>
+  <link rel="icon" href="https://cdn-icons-png.flaticon.com/512/616/616408.png" type="image/png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Roboto',sans-serif;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);min-height:100vh;direction:rtl;padding:20px}
+    .wrap{max-width:1100px;margin:0 auto}
+    header{background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);color:#fff;padding:40px 30px;text-align:center;border-radius:24px;margin-bottom:30px;box-shadow:0 20px 60px rgba(0,0,0,0.3)}
+    header h1{font-size:32px;font-weight:700;margin:0}
+    .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-bottom:20px}
+    .card{background:#fff;border-radius:16px;padding:20px;box-shadow:0 12px 30px rgba(0,0,0,0.15)}
+    .card h3{color:#667eea;margin-bottom:8px}
+    .chart{background:#fff;border-radius:16px;padding:20px;box-shadow:0 12px 30px rgba(0,0,0,0.15);margin-top:16px}
+    table{border-collapse:collapse;width:100%;margin-top:10px}
+    th,td{border:1px solid #eee;padding:10px;text-align:center;white-space:nowrap}
+    th{background:#f5f7ff;color:#667eea}
+    .pill{display:inline-block;background:#eef1ff;border:1px solid #667eea;color:#667eea;padding:4px 8px;border-radius:999px;font-weight:700;font-size:12px}
+    input,select{padding:10px 12px;border:2px solid #e0e0e0;border-radius:10px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header><h1>📊 דוחות גן כלבים</h1></header>
+
+    <div class="card">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <label>מתאריך <input type="date" id="fromDate"></label>
+        <label>עד תאריך <input type="date" id="toDate"></label>
+        <button id="refreshBtn" style="margin-right:auto;padding:10px 16px;border:none;border-radius:10px;background:#667eea;color:#fff;font-weight:700;cursor:pointer">רענן</button>
+      </div>
+    </div>
+
+    <div class="cards">
+      <div class="card"><h3>הכנסות (סה"כ)</h3><div id="sumRevenue" style="font-size:28px;font-weight:900;color:#333">-</div></div>
+      <div class="card"><h3>כניסות (סה"כ)</h3><div id="sumVisits" style="font-size:28px;font-weight:900;color:#333">-</div></div>
+      <div class="card"><h3>כרטיסיות פעילות</h3><div id="activeCards" style="font-size:28px;font-weight:900;color:#333">-</div></div>
+      <div class="card"><h3>ממוצע כלבים ביום</h3><div id="avgPerDay" style="font-size:28px;font-weight:900;color:#333">-</div></div>
+    </div>
+
+    <div class="chart">
+      <h3 style="color:#667eea;margin-bottom:8px">הכנסות יומיות</h3>
+      <div id="dailyTableWrap"></div>
+    </div>
+
+    <div class="chart">
+      <h3 style="color:#667eea;margin-bottom:8px">פילוח לפי סוג כניסה</h3>
+      <div id="mixTableWrap"></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const SUPABASE_URL='https://smzgfffeehrozxsqtgqa.supabase.co';
+    const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNtemdmZmZlZWhyb3p4c3F0Z3FhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTkyNTU4NTYsImV4cCI6MjA3NDgzMTg1Nn0.LvIQLvj7HO7xXJhTALLO5GeYZ1DU50L3q8Act5wXfi4';
+    const supabase = window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+
+    function todayISO(){ const d=new Date(); d.setHours(0,0,0,0); return d.toISOString().split('T')[0]; }
+    function addDays(s, n){ const d=new Date(s); d.setDate(d.getDate()+n); return d.toISOString().split('T')[0]; }
+
+    async function load(){
+      const from = document.getElementById('fromDate').value || addDays(todayISO(), -14);
+      const to = document.getElementById('toDate').value || todayISO();
+
+      // fetch orders in range (daycare = same-day)
+      const { data, error } = await supabase.from('orders')
+        .select('*')
+        .gte('check_in', from)
+        .lte('check_in', to);
+      if(error){ alert('שגיאה בטעינת נתונים'); return; }
+
+      // KPIs
+      const sumVisits = (data||[]).length;
+      const sumRevenue = (data||[]).reduce((acc,r)=> acc + (parseInt(r.price_per_day)||0), 0);
+      const dayMap = new Map();
+      (data||[]).forEach(r=>{
+        const k = r.check_in;
+        const price = parseInt(r.price_per_day)||0;
+        if(!dayMap.has(k)) dayMap.set(k, { revenue:0, count:0 });
+        dayMap.get(k).revenue += price;
+        dayMap.get(k).count += 1;
+      });
+      const days = Array.from(dayMap.keys()).sort();
+      const avg = days.length ? ( (Array.from(dayMap.values()).reduce((a,b)=>a+b.count,0)) / days.length ) : 0;
+
+      document.getElementById('sumRevenue').textContent = sumRevenue.toLocaleString('he-IL') + ' ₪';
+      document.getElementById('sumVisits').textContent = sumVisits.toLocaleString('he-IL');
+      document.getElementById('avgPerDay').textContent = avg.toFixed(1);
+
+      // active cards
+      let activeCards = 0;
+      try{
+        const { data: customers } = await supabase.from('customers').select('has_card').eq('has_card', true);
+        activeCards = (customers||[]).length;
+      }catch(e){ activeCards = '-'; }
+      document.getElementById('activeCards').textContent = activeCards.toString();
+
+      // daily table
+      const dailyRows = days.map(k=>{
+        const v=dayMap.get(k);
+        return `<tr><td>${k}</td><td>${v.count}</td><td>${v.revenue.toLocaleString('he-IL')} ₪</td></tr>`;
+      }).join('');
+      document.getElementById('dailyTableWrap').innerHTML = `
+        <table>
+          <thead><tr><th>תאריך</th><th>כניסות</th><th>הכנסות</th></tr></thead>
+          <tbody>${dailyRows}</tbody>
+        </table>`;
+
+      // mix table
+      let singleCount=0, singleRev=0, cardCount=0, cardRev=0;
+      (data||[]).forEach(r=>{
+        const p=parseInt(r.price_per_day)||0;
+        if(p<=100){ cardCount++; cardRev+=p; } else { singleCount++; singleRev+=p; }
+      });
+      document.getElementById('mixTableWrap').innerHTML = `
+        <table>
+          <thead><tr><th>סוג</th><th>כניסות</th><th>הכנסות</th></tr></thead>
+          <tbody>
+            <tr><td><span class="pill">כרטיסייה</span></td><td>${cardCount}</td><td>${cardRev.toLocaleString('he-IL')} ₪</td></tr>
+            <tr><td><span class="pill">חד-פעמי</span></td><td>${singleCount}</td><td>${singleRev.toLocaleString('he-IL')} ₪</td></tr>
+          </tbody>
+        </table>`;
+    }
+
+    document.getElementById('refreshBtn').addEventListener('click', load);
+    window.addEventListener('DOMContentLoaded', ()=>{ document.getElementById('fromDate').value = addDays(todayISO(), -14); document.getElementById('toDate').value = todayISO(); load(); });
+  </script>
+</body>
+</html>

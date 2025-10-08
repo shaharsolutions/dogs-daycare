@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>ניהול גן כלבים</title>
+  <link rel="icon" href="https://cdn-icons-png.flaticon.com/512/616/616408.png" type="image/png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; direction: rtl; padding: 20px; padding-bottom: 100px; }
+    .login-container { max-width: 400px; margin: 100px auto; background: white; border-radius: 24px; padding: 40px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); text-align: center; }
+    .login-container h1 { color: #667eea; margin-bottom: 30px; font-size: 28px; }
+    .login-container input { width: 100%; padding: 14px 16px; border: 2px solid #e0e0e0; border-radius: 12px; font-size: 16px; margin-bottom: 20px; transition: all 0.3s; }
+    .login-container input:focus { outline: none; border-color: #667eea; box-shadow: 0 0 0 3px rgba(102,126,234,0.1); }
+    .login-container button { width: 100%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 14px; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.3s; }
+    .login-container button:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(102,126,234,0.4); }
+    .error-message { color: #f44336; margin-top: 10px; font-size: 14px; display: none; }
+    #mainContent { display: none; }
+    header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 40px 30px; text-align: center; border-radius: 24px; margin-bottom: 30px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); position: relative; }
+    header h1 { font-size: 32px; font-weight: 700; margin: 0; }
+    .header-btn { position: absolute; top: 20px; background: rgba(255,255,255,0.2); color: white; border: 2px solid white; padding: 8px 16px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.3s; text-decoration: none; display: inline-block; }
+    .header-btn:hover { background: white; color: #667eea; }
+    .header-btn.left { left: 20px; }
+    .header-btn.right { right: 20px; }
+    .container { margin: 20px auto; padding: 30px; max-width: 95%; background: white; border-radius: 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); overflow-x: auto; }
+    .container h3 { color: #667eea; font-size: 24px; margin-bottom: 20px; font-weight: 700; }
+    table { border-collapse: collapse; width: 100%; min-width: 1200px; border-radius: 16px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    th, td { padding: 14px 10px; border: 1px solid #e0e0e0; text-align: center; white-space: nowrap; }
+    th { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; font-weight: 600; font-size: 14px; text-transform: uppercase; letter-spacing: 0.5px; }
+    tbody tr { transition: background 0.2s; }
+    tbody tr:hover { background: #f8f9ff; }
+    tbody tr:nth-child(even) { background: #fafafa; }
+    tbody tr:nth-child(even):hover { background: #f8f9ff; }
+    input[type="text"], input[type="number"], textarea, input[type="date"] { width: 95%; padding: 8px 12px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 14px; transition: all 0.3s; }
+    input[type="date"] { direction: ltr; text-align: center; }
+    input:focus, textarea:focus { outline: none; border-color: #667eea; box-shadow: 0 0 0 3px rgba(102,126,234,0.1); }
+    .badge { display:inline-block; padding:4px 8px; border-radius:999px; font-weight:700; font-size:12px; }
+    .badge-yellow { background:#fff7e6; color:#ad6800; border:1px solid #ffd591; }
+    .btn { padding:8px 12px; border-radius:8px; border:1px solid #d9d9d9; background:#f7f7f7; cursor:pointer; font-weight:700; }
+    .btn:hover { background:#667eea; color:#fff; border-color:#667eea; }
+    #saveButtonContainer { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); z-index: 1000; }
+    #saveButton { background: linear-gradient(135deg, #4caf50 0%, #45a049 100%); color: white; border: none; padding: 16px 48px; font-size: 18px; font-weight: 700; border-radius: 50px; cursor: pointer; box-shadow: 0 8px 24px rgba(76,175,80,0.4); transition: all 0.3s; text-transform: uppercase; letter-spacing: 1px; }
+    #saveButton.loading::after { content: " ⏳"; animation: blink 1s infinite; }
+    @keyframes blink { 0%{opacity:1} 50%{opacity:0} 100%{opacity:1} }
+    .success-banner { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: linear-gradient(135deg, #4caf50 0%, #45a049 100%); color: white; padding: 16px 32px; border-radius: 50px; box-shadow: 0 8px 24px rgba(76, 175, 80, 0.4); font-weight: 600; font-size: 16px; z-index: 2000; }
+    #dogsInParkGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; margin-top: 20px; }
+    .dog-card { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 16px; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.15); transition: transform 0.3s; }
+    .dog-card:hover { transform: translateY(-4px); box-shadow: 0 8px 20px rgba(0,0,0,0.25); }
+    .dog-card .dog-name { font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+    .dog-card .owner-name { font-size: 14px; opacity: 0.9; }
+    .empty-park { text-align: center; padding: 40px; color: #999; font-size: 16px; }
+  </style>
+</head>
+<body>
+  <div id="loginScreen" class="login-container">
+    <h1>🔒 כניסת מנהל</h1>
+    <input type="password" id="passwordInput" placeholder="הזן סיסמה" />
+    <button onclick="attemptLogin()">כניסה</button>
+    <div class="error-message" id="errorMessage">סיסמה שגויה!</div>
+  </div>
+
+  <div id="mainContent">
+    <header>
+      <button class="header-btn left" onclick="logout()">יציאה 🚪</button>
+      <h1>🐕 מערכת ניהול גן כלבים</h1>
+    </header>
+
+    <div class="container">
+      <h3>כלבים בגן כרגע 🐾</h3>
+      <div id="dogsInParkGrid"></div>
+    </div>
+
+    <div class="container">
+      <h3>לקוחות וכרטיסיות</h3>
+      <table id="customersTable">
+        <thead>
+          <tr>
+            <th>טלפון</th>
+            <th>שם</th>
+            <th>כרטיסייה פעילה</th>
+            <th>יתרות (0-10)</th>
+            <th>שמירה</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="container">
+      <h3>הזמנות אחרונות (30 יום)</h3>
+      <table id="todayTable">
+        <thead>
+          <tr>
+            <th>שעה ותאריך הזמנה</th>
+            <th>שם הבעלים</th>
+            <th>טלפון</th>
+            <th>שם הכלב</th>
+            <th>תאריך השהייה</th>
+            <th>מחיר</th>
+            <th>סטטוס</th>
+            <th>בקשת כרטיסייה</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div id="saveButtonContainer">
+      <button id="saveButton">💾 שמור שינויים</button>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const ADMIN_PASSWORD_HASH = '60275c47';
+    function simpleHash(str){ let h=0; for(let i=0;i<str.length;i++){h=((h<<5)-h)+str.charCodeAt(i); h=h&h;} return Math.abs(h).toString(16); }
+    function checkAuth(){ return sessionStorage.getItem('adminAuth')===ADMIN_PASSWORD_HASH; }
+    function attemptLogin(){ const input=document.getElementById('passwordInput').value; if(simpleHash(input)===ADMIN_PASSWORD_HASH){ sessionStorage.setItem('adminAuth', ADMIN_PASSWORD_HASH); document.getElementById('loginScreen').style.display='none'; document.getElementById('mainContent').style.display='block'; init(); } else { const e=document.getElementById('errorMessage'); e.style.display='block'; setTimeout(()=>e.style.display='none', 3000);} }
+    function logout(){ sessionStorage.removeItem('adminAuth'); location.reload(); }
+    if(checkAuth()){ document.getElementById('loginScreen').style.display='none'; document.getElementById('mainContent').style.display='block'; }
+    document.getElementById('passwordInput')?.addEventListener('keypress', e=>{ if(e.key==='Enter') attemptLogin(); });
+
+    const SUPABASE_URL = 'https://smzgfffeehrozxsqtgqa.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNtemdmZmZlZWhyb3p4c3F0Z3FhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTkyNTU4NTYsImV4cCI6MjA3NDgzMTg1Nn0.LvIQLvj7HO7xXJhTALLO5GeYZ1DU50L3q8Act5wXfi4';
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    async function init(){ await Promise.all([loadDogsInPark(), loadCustomers(), loadTodayOrders()]); }
+
+    // ---- Dogs Currently in Park ----
+    async function loadDogsInPark(){
+      const grid = document.getElementById('dogsInParkGrid');
+      grid.innerHTML = '';
+      
+      const today = todayISO();
+      console.log('Today:', today); // Debug
+      
+      // Get all orders with status "מאושר" (approved/arrived)
+      const { data, error } = await supabase.from('orders')
+        .select('*')
+        .eq('status', 'מאושר')
+        .eq('check_in', today)
+        .order('owner_name', {ascending:true});
+      
+      console.log('Dogs in park:', data); // Debug
+      
+      if(error){ 
+        console.error('שגיאה בטעינת כלבים בגן:', error); 
+        grid.innerHTML = '<div class="empty-park">שגיאה בטעינת נתונים</div>';
+        return; 
+      }
+      
+      if(!data || data.length === 0){
+        grid.innerHTML = '<div class="empty-park">🐕 אין כלבים בגן כרגע</div>';
+        return;
+      }
+      
+      data.forEach(dog => {
+        const card = document.createElement('div');
+        card.className = 'dog-card';
+        card.innerHTML = `
+          <div class="dog-name">🐕 ${dog.dog_name || 'ללא שם'}</div>
+          <div class="owner-name">(${dog.owner_name || 'ללא שם בעלים'})</div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    // ---- Customers (card holders) ----
+    async function loadCustomers(){
+      const tbody = document.querySelector('#customersTable tbody'); tbody.innerHTML='';
+      // build from customers table if exists, else from distinct phones in orders
+      let customers = [];
+      try{
+        const { data, error } = await supabase.from('customers').select('*').order('owner_name', {ascending:true});
+        if(!error && data){ customers = data; }
+      }catch(e){
+        console.warn('No customers table?', e);
+      }
+      if(customers.length===0){
+        const { data: phones } = await supabase.from('orders').select('phone, owner_name').order('created_at', {ascending:false});
+        const map = new Map();
+        (phones||[]).forEach(r=>{ if(!map.has(r.phone)) map.set(r.phone, { phone:r.phone, owner_name:r.owner_name||'', has_card:false, card_remaining:0 }); });
+        customers = Array.from(map.values());
+      }
+      customers.forEach(c=>{
+        const tr=document.createElement('tr');
+        tr.innerHTML = `
+          <td><input type="text" value="${c.phone||''}" data-field="phone"/></td>
+          <td><input type="text" value="${c.owner_name||''}" data-field="owner_name"/></td>
+          <td><input type="checkbox" ${c.has_card ? 'checked':''} data-field="has_card"/></td>
+          <td><input type="number" min="0" max="10" value="${c.card_remaining||0}" data-field="card_remaining"/></td>
+          <td><button class="btn" onclick="saveCustomer(this)">שמור</button></td>
+        `;
+        tr.dataset.phone = c.phone;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function saveCustomer(btn){
+      const tr = btn.closest('tr');
+      const phone = tr.querySelector('input[data-field="phone"]').value.trim();
+      const owner_name = tr.querySelector('input[data-field="owner_name"]').value.trim();
+      const has_card = tr.querySelector('input[data-field="has_card"]').checked;
+      const card_remaining = parseInt(tr.querySelector('input[data-field="card_remaining"]').value)||0;
+      try{
+        const { error } = await supabase.from('customers').upsert({ phone, owner_name, has_card, card_remaining }, { onConflict:'phone' });
+        if(error) throw error;
+        toast('נשמר לקוח');
+      }catch(e){
+        alert('שגיאה בשמירת הלקוח. ודא שקיימת טבלת customers עם עמודות: phone(text, pk), owner_name(text), has_card(boolean), card_remaining(int).');
+        console.error(e);
+      }
+    }
+
+    // ---- Recent Orders (last 30 days) ----
+    function todayISO(){ const d=new Date(); d.setHours(0,0,0,0); return d.toISOString().split('T')[0]; }
+    function daysAgoISO(n){ const d=new Date(); d.setDate(d.getDate()-n); d.setHours(0,0,0,0); return d.toISOString().split('T')[0]; }
+    async function loadTodayOrders(){
+      const tbody = document.querySelector('#todayTable tbody'); tbody.innerHTML='';
+      // Load orders from last 30 days by creation date
+      const { data, error } = await supabase.from('orders').select('*').gte('created_at', new Date(Date.now() - 30*24*60*60*1000).toISOString()).order('created_at', {ascending:false});
+      if(error){ alert('שגיאה בטעינת הזמנות'); console.error(error); return; }
+
+      // map customers for price/card info
+      const phones = Array.from(new Set((data||[]).map(r=>r.phone))).filter(Boolean);
+      let cmap = new Map();
+      if(phones.length){
+        const { data: cust } = await supabase.from('customers').select('*').in('phone', phones);
+        (cust||[]).forEach(c=>cmap.set(c.phone, c));
+      }
+
+      (data||[]).forEach(row=>{
+        const c = cmap.get(row.phone) || { has_card:false, card_remaining:0 };
+        const price = row.price_per_day || (c.has_card ? 100 : 130);
+        const hasReq = !!row.has_card_request;
+        const checkInDate = row.check_in ? new Date(row.check_in).toLocaleDateString('he-IL') : '-';
+        const tr=document.createElement('tr');
+        tr.innerHTML = `
+          <td>${new Date(row.created_at).toLocaleTimeString('he-IL',{hour:'2-digit', minute:'2-digit'})}<br><small>${new Date(row.created_at).toLocaleDateString('he-IL')}</small></td>
+          <td><input type="text" value="${row.owner_name||''}" data-id="${row.id}" data-field="owner_name"/></td>
+          <td>${row.phone||''}</td>
+          <td><input type="text" value="${row.dog_name||''}" data-id="${row.id}" data-field="dog_name"/></td>
+          <td>${checkInDate}</td>
+          <td><input type="number" min="0" step="10" value="${price}" data-id="${row.id}" data-field="price_per_day"/></td>
+          <td>
+            <select data-id="${row.id}" data-field="status" onchange="handleStatusChange('${row.id}','${row.phone||''}',this.value)">
+              <option value="ממתין" ${row.status==='ממתין'?'selected':''}>ממתין</option>
+              <option value="מאושר" ${row.status==='מאושר'?'selected':''}>בגן ✅</option>
+              <option value="יצא" ${row.status==='יצא'?'selected':''}>יצא 🚗</option>
+              <option value="בוטל" ${row.status==='בוטל'?'selected':''}>בוטל ❌</option>
+            </select>
+          </td>
+          <td>${hasReq ? '<span class="badge badge-yellow">בקשת כרטיסייה</span>' : '-'}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function handleStatusChange(orderId, phone, newStatus){
+      try {
+        const { error: updateError } = await supabase.from('orders').update({ status: newStatus }).eq('id', orderId);
+        if(updateError) {
+          console.error('שגיאה בעדכון סטטוס:', updateError);
+          alert('שגיאה בעדכון הסטטוס');
+          await loadTodayOrders(); // Reload to reset dropdown
+          return;
+        }
+        
+        // If status changed to "מאושר" (arrived), decrement card
+        if(newStatus === 'מאושר' && phone){
+          const { data: cust } = await supabase.from('customers').select('*').eq('phone', phone).maybeSingle();
+          if(cust && cust.has_card && cust.card_remaining > 0){
+            await supabase.from('customers').update({ card_remaining: cust.card_remaining - 1 }).eq('phone', phone);
+            toast('סומן כהגיע והופחתה יתרת כרטיסייה');
+          } else {
+            toast('סומן כהגיע');
+          }
+        } else if(newStatus === 'יצא') {
+          toast('סומן כיצא');
+        } else if(newStatus === 'בוטל') {
+          toast('ההזמנה בוטלה');
+        }
+        
+        // Reload all data
+        await Promise.all([loadDogsInPark(), loadCustomers(), loadTodayOrders()]);
+      } catch(e) {
+        console.error('שגיאה בשינוי סטטוס:', e);
+        alert('שגיאה: ' + e.message);
+      }
+    }
+
+    async function markArrived(orderId, phone){
+      try {
+        // set status approved
+        const { error: updateError } = await supabase.from('orders').update({ status:'מאושר' }).eq('id', orderId);
+        if(updateError) {
+          console.error('שגיאה בעדכון סטטוס:', updateError);
+          alert('שגיאה בעדכון הסטטוס');
+          return;
+        }
+        
+        // decrement card if exists
+        if(phone){
+          const { data: cust } = await supabase.from('customers').select('*').eq('phone', phone).maybeSingle();
+          if(cust && cust.has_card && cust.card_remaining>0){
+            await supabase.from('customers').update({ card_remaining: cust.card_remaining - 1 }).eq('phone', phone);
+            toast('סומן הגעה והופחתה יתרת כרטיסייה');
+          }else{
+            toast('סומן הגעה');
+          }
+        }else{
+          toast('סומן הגעה');
+        }
+        
+        // Reload all data
+        await Promise.all([loadDogsInPark(), loadCustomers(), loadTodayOrders()]);
+      } catch(e) {
+        console.error('שגיאה בסימון הגעה:', e);
+        alert('שגיאה: ' + e.message);
+      }
+    }
+
+    async function markLeft(orderId){
+      try {
+        const { error } = await supabase.from('orders').update({ status:'בוטל' }).eq('id', orderId);
+        if(error) {
+          console.error('שגיאה בעדכון סטטוס:', error);
+          alert('שגיאה בעדכון הסטטוס');
+          return;
+        }
+        toast('סומן כיצא');
+        await Promise.all([loadDogsInPark(), loadCustomers(), loadTodayOrders()]);
+      } catch(e) {
+        console.error('שגיאה בסימון יציאה:', e);
+        alert('שגיאה: ' + e.message);
+      }
+    }
+
+    document.getElementById('saveButton').addEventListener('click', async ()=>{
+      const btn = document.getElementById('saveButton'); btn.classList.add('loading'); btn.disabled=true;
+      try{
+        const rows = document.querySelectorAll('#todayTable tbody tr');
+        for(const tr of rows){
+          const updates = {};
+          tr.querySelectorAll('input[data-id], select[data-id]').forEach(el=>{
+            const id = el.dataset.id;
+            if(!updates[id]) updates[id]={};
+            updates[id][el.dataset.field] = (el.tagName==='SELECT') ? el.value : (el.type==='number'? parseInt(el.value)||0 : el.value);
+          });
+          for(const [id, payload] of Object.entries(updates)){
+            const { error } = await supabase.from('orders').update(payload).eq('id', id);
+            if(error) throw error;
+          }
+        }
+        toast('✅ השינויים נשמרו');
+      }catch(e){
+        alert('שגיאה בשמירה'); console.error(e);
+      }finally{
+        btn.classList.remove('loading'); btn.disabled=false;
+      }
+    });
+
+    function toast(msg){
+      const d=document.createElement('div'); d.className='success-banner'; d.textContent=msg; document.body.appendChild(d); setTimeout(()=>d.remove(),1800);
+    }
+
+    async function initOnLoad(){ if(checkAuth()) init(); }
+    initOnLoad();
+  </script>
+</body>
+</html>

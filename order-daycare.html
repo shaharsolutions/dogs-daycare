@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>הזמנת יום בגן כלבים</title>
+  <link rel="icon" href="https://cdn-icons-png.flaticon.com/512/616/616408.png" type="image/png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh; direction: rtl; padding: 20px;
+    }
+    .container { max-width: 600px; margin: 0 auto; background: white; border-radius: 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); overflow: hidden; }
+    .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 40px 30px; text-align: center; }
+    .header h1 { font-size: 28px; font-weight: 700; margin-bottom: 8px; }
+    .header p { font-size: 16px; opacity: 0.9; }
+    .form-content { padding: 40px 30px; }
+    .step-indicator { display: flex; justify-content: space-between; margin-bottom: 40px; position: relative; }
+    .step-indicator::before { content: ''; position: absolute; top: 20px; right: 0; left: 0; height: 2px; background: #e0e0e0; z-index: 0; }
+    .step { position: relative; z-index: 1; text-align: center; flex: 1; }
+    .step-circle { width: 40px; height: 40px; border-radius: 50%; background: #e0e0e0; color: #999; display: flex; align-items: center; justify-content: center; margin: 0 auto 8px; font-weight: bold; transition: all 0.3s; }
+    .step.active .step-circle { background: #667eea; color: white; transform: scale(1.1); }
+    .step.completed .step-circle { background: #4caf50; color: white; }
+    .step-label { font-size: 12px; color: #999; font-weight: 500; }
+    .step.active .step-label { color: #667eea; font-weight: 600; }
+    .form-step { display: none; }
+    .form-step.active { display: block; animation: fadeIn 0.4s; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .form-group { margin-bottom: 24px; }
+    label { display: block; font-weight: 600; color: #333; margin-bottom: 8px; font-size: 14px; }
+    input, select, textarea {
+      width: 100%; padding: 14px 16px; border: 2px solid #e0e0e0; border-radius: 12px; font-size: 16px;
+      transition: all 0.3s; background: white; color: #333;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: #667eea; box-shadow: 0 0 0 3px rgba(102,126,234,0.1); }
+    textarea { min-height: 100px; resize: vertical; font-family: inherit; }
+    .button-group { display: flex; gap: 12px; margin-top: 32px; }
+    button { flex: 1; padding: 16px; border: none; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.3s; }
+    .btn-primary { background: #667eea; color: white; }
+    .btn-primary:hover { background: #5568d3; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(102,126,234,0.4); }
+    .btn-secondary { background: #f5f5f5; color: #666; }
+    .btn-secondary:hover { background: #e0e0e0; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .summary-box { background: #f8f9ff; border: 2px solid #667eea; border-radius: 16px; padding: 24px; margin-top: 20px; }
+    .summary-box h3 { color: #667eea; margin-bottom: 16px; font-size: 18px; }
+    .summary-item { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #e0e0e0; }
+    .summary-item:last-child { border-bottom: none; }
+    .summary-label { color: #666; font-weight: 500; }
+    .summary-value { color: #333; font-weight: 600; text-align: left; word-break: keep-all; white-space: nowrap; }
+    .success-message { text-align: center; padding: 40px 20px; }
+    .success-icon { width: 80px; height: 80px; background: #4caf50; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; font-size: 40px; }
+    .success-message h2 { color: #4caf50; margin-bottom: 12px; }
+    .success-message p { color: #666; font-size: 16px; line-height: 1.6; }
+    .radio-group-4 { display: grid; grid-template-columns: repeat(2,1fr); gap: 12px; }
+    @media (min-width: 500px) { .radio-group-4 { grid-template-columns: repeat(4,1fr); } }
+    .radio-option { display: flex; align-items: center; justify-content: center; padding: 14px; border: 2px solid #e0e0e0; border-radius: 12px; cursor: pointer; transition: all 0.3s; background: white; }
+    .radio-option:hover { border-color: #667eea; background: #f8f9ff; }
+    .radio-option input[type="radio"] { display: none; }
+    .radio-option:has(input[type="radio"]:checked) { background: #667eea; border-color: #667eea; }
+    .radio-label { font-weight: 600; font-size: 16px; color: #333; transition: color 0.3s; text-align: center; line-height: 1.3; }
+    .radio-option:has(input[type="radio"]:checked) .radio-label { color: white; }
+    .required::after { content: '*'; color: #f44336; margin-right: 4px; }
+    .helper-text { font-size: 12px; color: #999; margin-top: 4px; }
+    @media (max-width: 600px) {
+      body { padding: 10px; } .header { padding: 30px 20px; } .header h1 { font-size: 24px; } .form-content { padding: 30px 20px; }
+      .step-label { font-size: 10px; }
+    }
+    .pill { display:inline-block; background:#eef1ff; border:1px solid #667eea; color:#667eea; padding:6px 10px; border-radius:999px; font-weight:700; font-size:12px; }
+    .note { background:#fff7e6; border:1px solid #ffd591; color:#ad6800; padding:10px 12px; border-radius:12px; font-size:13px; margin-top:12px; }
+    .card-history { background:#f8f9ff; border:1px solid #e0e0e0; border-radius:12px; padding:16px; margin-top:12px; }
+    .card-history h4 { color:#667eea; font-size:14px; margin-bottom:10px; }
+    .history-item { padding:8px 0; border-bottom:1px solid #e0e0e0; font-size:13px; color:#666; }
+    .history-item:last-child { border-bottom:none; }
+    .card-info-box { background:#f0f9f0; border:2px solid #4caf50; border-radius:12px; padding:16px; margin-top:12px; }
+    .card-info-box .pill { background:#e8f5e9; border-color:#4caf50; color:#2e7d32; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>הזמנת יום בגן כלבים</h1>
+      <p>ממלאים כמה שדות קטנים – ונפגשים בבוקר 🐾</p>
+    </div>
+
+    <div class="form-content">
+      <div class="step-indicator">
+        <div class="step active" data-step="0">
+          <div class="step-circle">👤</div>
+          <div class="step-label">זיהוי</div>
+        </div>
+        <div class="step" data-step="1">
+          <div class="step-circle">1</div>
+          <div class="step-label">פרטי הבעלים</div>
+        </div>
+        <div class="step" data-step="2">
+          <div class="step-circle">2</div>
+          <div class="step-label">פרטי הכלב</div>
+        </div>
+        <div class="step" data-step="3">
+          <div class="step-circle">3</div>
+          <div class="step-label">תאריך</div>
+        </div>
+      </div>
+
+      <div id="bookingForm">
+        <!-- Step 0 -->
+        <div class="form-step active" data-step="0">
+          <div class="form-group">
+            <label class="required">מספר טלפון</label>
+            <input type="tel" id="identificationPhone" placeholder="050-1234567" required />
+            <div class="helper-text">הזן את מספר הטלפון שלך ולחץ Enter</div>
+          </div>
+          <div id="customerCardInfo" style="display:none;"></div>
+          <div id="cardPurchaseContainer" style="display:none; margin:12px 0;"></div>
+          <div class="button-group">
+            <button type="button" class="btn-primary" onclick="identifyCustomer()">המשך →</button>
+          </div>
+        </div>
+
+        <!-- Step 1 -->
+        <div class="form-step" data-step="1">
+          <div class="form-group">
+            <label class="required">שם מלא</label>
+            <input type="text" name="ownerName" placeholder="לדוגמא: יוסי כהן" required />
+          </div>
+          <div class="button-group">
+            <button type="button" class="btn-primary" onclick="nextStep()">המשך →</button>
+          </div>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="form-step" data-step="2">
+          <div class="form-group">
+            <label class="required">שם הכלב</label>
+            <input type="text" name="dogName" placeholder="לדוגמא: מקס" required />
+          </div>
+          <div class="form-group">
+            <label class="required">גיל הכלב</label>
+            <div class="radio-group-4">
+              <label class="radio-option"><input type="radio" name="dogAge" value="גור (עד שנה)" required /><span class="radio-label">גור<br><small>עד שנה</small></span></label>
+              <label class="radio-option"><input type="radio" name="dogAge" value="צעיר (1-3)" required /><span class="radio-label">צעיר<br><small>1-3</small></span></label>
+              <label class="radio-option"><input type="radio" name="dogAge" value="בוגר (4-7)" required /><span class="radio-label">בוגר<br><small>4-7</small></span></label>
+              <label class="radio-option"><input type="radio" name="dogAge" value="מבוגר (8+)" required /><span class="radio-label">מבוגר<br><small>8+</small></span></label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="required">גודל הכלב</label>
+            <div class="radio-group-4">
+              <label class="radio-option"><input type="radio" name="dogSize" value="קטן" required /><span class="radio-label">קטן<br><small>עד 10 ק"ג</small></span></label>
+              <label class="radio-option"><input type="radio" name="dogSize" value="בינוני" required /><span class="radio-label">בינוני<br><small>10-25 ק"ג</small></span></label>
+              <label class="radio-option"><input type="radio" name="dogSize" value="גדול" required /><span class="radio-label">גדול<br><small>25-40 ק"ג</small></span></label>
+              <label class="radio-option"><input type="radio" name="dogSize" value="ענק" required /><span class="radio-label">ענק<br><small>40+ ק"ג</small></span></label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>אופי הכלב</label>
+            <textarea name="dogTemperament" placeholder="ידידותי, אנרגטי, ביישן, דומיננטי, רגוע..."></textarea>
+          </div>
+          <div class="form-group">
+            <label>הערות מיוחדות</label>
+            <textarea name="notes" placeholder="אלרגיות, תרופות, התנהגות מיוחדת וכו'"></textarea>
+          </div>
+          <div class="button-group">
+            <button type="button" class="btn-secondary" onclick="prevStep()">← חזרה</button>
+            <button type="button" class="btn-primary" onclick="nextStep()">המשך →</button>
+          </div>
+        </div>
+
+        <!-- Step 3 -->
+        <div class="form-step" data-step="3">
+          <div class="form-group">
+            <label class="required">תאריך יום השהייה</label>
+            <input type="date" name="dayDate" id="dayDate" required />
+            <div class="helper-text">שעות פעילות: 07:30–18:00</div>
+          </div>
+
+          <div id="summaryPreview"></div>
+
+          <div class="button-group">
+            <button type="button" class="btn-secondary" onclick="prevStep()">← חזרה</button>
+            <button type="button" class="btn-primary" onclick="submitForm()">שלח הזמנה ✓</button>
+          </div>
+        </div>
+
+        <!-- Success -->
+        <div class="form-step" data-step="4">
+          <div class="success-message">
+            <div class="success-icon">✓</div>
+            <h2>ההזמנה נשלחה!</h2>
+            <p>נעדכן אותך בווטסאפ עם האישור. 📲</p>
+            <div id="finalSummary"></div>
+            <button type="button" class="btn-primary" onclick="resetForm()" style="margin-top: 24px;">הזמנה חדשה</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    // ====== CONFIG ======
+    const SUPABASE_URL = 'https://smzgfffeehrozxsqtgqa.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNtemdmZmZlZWhyb3p4c3F0Z3FhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTkyNTU4NTYsImV4cCI6MjA3NDgzMTg1Nn0.LvIQLvj7HO7xXJhTALLO5GeYZ1DU50L3q8Act5wXfi4';
+    const GREEN_API_INSTANCE = '7105264953';
+    const GREEN_API_TOKEN = 'c0e0fdbd81794dfc941722c133598333ad671ebe13af4fe181';
+    const ADMIN_PHONE = '972528366744';
+
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    let currentStep = 0;
+    let customerCard = { has_card: false, card_remaining: 0 };
+    let wantsCard = false;
+
+    function nextStep(){ if(validateStep(currentStep)){ if(currentStep===3){ showSummary(); } currentStep++; updateStepIndicator(); } }
+    function prevStep(){ currentStep--; updateStepIndicator(); }
+    function updateStepIndicator(){
+      document.querySelectorAll('.step').forEach(s=>{const n=parseInt(s.dataset.step); s.classList.remove('active','completed'); if(n===currentStep)s.classList.add('active'); else if(n<currentStep)s.classList.add('completed');});
+      document.querySelectorAll('.form-step').forEach(s=>s.classList.remove('active'));
+      document.querySelector(`.form-step[data-step="${currentStep}"]`).classList.add('active');
+    }
+    function validateStep(step){
+      const el = document.querySelector(`.form-step[data-step="${step}"]`);
+      const inputs = el.querySelectorAll('input[required]:not([type="radio"]), select[required], textarea[required]');
+      for(const i of inputs){ if(!i.value.trim()){ i.focus(); return false; } }
+      const radios = {}; el.querySelectorAll('input[type="radio"][required]').forEach(r=>{ if(!radios[r.name]) radios[r.name]=false; if(r.checked) radios[r.name]=true; });
+      for(const k in radios){ if(!radios[k]) return false; }
+      return true;
+    }
+    function getFormData(){
+      const data = {};
+      document.querySelectorAll('#bookingForm input[type="text"], #bookingForm input[type="tel"], #bookingForm input[type="date"], #bookingForm textarea').forEach(i=>data[i.name]=i.value);
+      document.querySelectorAll('#bookingForm input[type="radio"]:checked').forEach(r=>data[r.name]=r.value);
+      return data;
+    }
+    function formatDateWithDay(dateString){
+      const days=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת']; const d=new Date(dateString); if(isNaN(d))return ''; const pad=n=>('0'+n).slice(-2);
+      return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} (${days[d.getDay()]})`;
+    }
+
+    async function identifyCustomer(){
+      const phoneInput = document.getElementById('identificationPhone');
+      let phone = phoneInput.value.trim().replace(/[\s\-]/g,'');
+      if(!phone || phone.length<9){ alert('אנא הזן מספר טלפון תקין'); return; }
+      if(/^[1-9]\d{8}$/.test(phone)) phone = '0'+phone;
+
+      // Try fetch customer card status from 'customers' table (phone as PK)
+      try{
+        const { data, error } = await supabase.from('customers').select('*').eq('phone', phone).maybeSingle();
+        if(error){ console.warn('customers fetch error', error.message); }
+        customerCard = data ? { has_card: !!data.has_card, card_remaining: data.card_remaining||0, owner_name: data.owner_name||'' } : { has_card:false, card_remaining:0 };
+      }catch(e){ console.warn('customers table missing?', e); customerCard = { has_card:false, card_remaining:0 }; }
+
+      // Autofill owner name if known from customers or last order
+      if(customerCard.owner_name){
+        document.querySelector('input[name="ownerName"]').value = customerCard.owner_name;
+      }else{
+        const { data: lastOrder } = await supabase.from('orders').select('*').eq('phone', phone).order('created_at',{ascending:false}).limit(1);
+        if(lastOrder && lastOrder[0]){
+          document.querySelector('input[name="ownerName"]').value = lastOrder[0].owner_name || '';
+        }
+      }
+
+      // Card info UI
+      const info = document.getElementById('customerCardInfo');
+      const purchase = document.getElementById('cardPurchaseContainer');
+      
+      if(customerCard.has_card){
+        // Fetch recent usage history
+        const { data: recentOrders } = await supabase
+          .from('orders')
+          .select('check_in, status')
+          .eq('phone', phone)
+          .eq('status', 'מאושר')
+          .order('check_in', {ascending: false})
+          .limit(5);
+
+        let historyHTML = '';
+        if(recentOrders && recentOrders.length > 0){
+          historyHTML = `
+            <div class="card-history">
+              <h4>שימושים אחרונים:</h4>
+              ${recentOrders.map(order => `
+                <div class="history-item">📅 ${formatDateWithDay(order.check_in)}</div>
+              `).join('')}
+            </div>
+          `;
+        }
+
+        info.style.display='block';
+        info.innerHTML = `
+          <div class="card-info-box">
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+              <span class="pill">כרטיסיה פעילה ✓</span>
+              <span style="font-weight:700; color:#2e7d32;">נותרו: ${customerCard.card_remaining} כניסות</span>
+            </div>
+            ${historyHTML}
+          </div>
+        `;
+        purchase.style.display='none';
+      }else{
+        info.style.display='none';
+        purchase.style.display='block';
+        purchase.innerHTML = `
+          <label style="display:flex; gap:8px; align-items:center;">
+            <input type="checkbox" id="wantCardCheckbox" />
+            <span><b>אני רוצה לרכוש כרטיסיה של 10 כניסות</b> – 100₪ ליום במקום 130₪</span>
+          </label>
+          <div class="note">אישור הרכישה מתבצע ידנית ע"י המנהל, והמחיר יתעדכן אוטומטית בהזמנות הבאות.</div>
+        `;
+        document.getElementById('wantCardCheckbox').addEventListener('change', (e)=>{ wantsCard = e.target.checked; });
+      }
+
+      currentStep = 1;
+      updateStepIndicator();
+    }
+
+    function showSummary(){
+      const data = getFormData();
+      const phone = document.getElementById('identificationPhone').value.trim();
+      const pricePerDay = customerCard.has_card ? 100 : 130;
+      const day = formatDateWithDay(data.dayDate);
+      const paymentType = customerCard.has_card ? 'כרטיסיה (100₪)' : 'חד-פעמי (130₪)';
+      const cardLine = customerCard.has_card ? `<div class="summary-item"><span class="summary-label">יתרת כרטיסיה:</span><span class="summary-value">${customerCard.card_remaining} כניסות</span></div>` : '';
+
+      const summary = `
+        <div class="summary-box">
+          <h3>סיכום הזמנה</h3>
+          <div class="summary-item"><span class="summary-label">שם הבעלים:</span><span class="summary-value">${data.ownerName||''}</span></div>
+          <div class="summary-item"><span class="summary-label">טלפון:</span><span class="summary-value">${phone}</span></div>
+          <div class="summary-item"><span class="summary-label">שם הכלב:</span><span class="summary-value">${data.dogName||''}</span></div>
+          <div class="summary-item"><span class="summary-label">תאריך:</span><span class="summary-value">${day}</span></div>
+          <div class="summary-item"><span class="summary-label">סוג תשלום:</span><span class="summary-value">${paymentType}</span></div>
+          ${cardLine}
+          <div class="summary-item"><span class="summary-label">מחיר ליום:</span><span class="summary-value" style="color:#667eea; font-size:18px;">${pricePerDay}₪</span></div>
+          ${data.dogTemperament ? `<div class="summary-item"><span class="summary-label">אופי:</span><span class="summary-value">${data.dogTemperament}</span></div>`:''}
+          ${data.notes ? `<div class="summary-item"><span class="summary-label">הערות:</span><span class="summary-value">${data.notes}</span></div>`:''}
+        </div>
+      `;
+      document.getElementById('summaryPreview').innerHTML = summary;
+    }
+
+    async function sendWhatsAppMessage(phone, message){
+      let formattedPhone = phone.replace(/[\s\-]/g,'');
+      if(formattedPhone.startsWith('0')){ formattedPhone = '972'+formattedPhone.substring(1); }
+      try{
+        const url = `https://api.green-api.com/waInstance${GREEN_API_INSTANCE}/sendMessage/${GREEN_API_TOKEN}`;
+        const resp = await fetch(url, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ chatId: `${formattedPhone}@c.us`, message }) });
+        const result = await resp.json();
+        if(!resp.ok){ throw new Error(JSON.stringify(result)); }
+      }catch(err){ console.warn('WA error', err.message); }
+    }
+
+    async function submitForm(){
+      if(!validateStep(3)) return;
+      const btn = document.querySelector('.form-step[data-step="3"] .btn-primary');
+      btn.disabled = true; btn.textContent = 'שולח...';
+
+      const data = getFormData();
+      let phone = document.getElementById('identificationPhone').value.trim();
+      if(/^[1-9]\d{8}$/.test(phone)) phone = '0'+phone;
+
+      const pricePerDay = customerCard.has_card ? 100 : 130;
+      const orderData = {
+        owner_name: data.ownerName,
+        phone: phone,
+        check_in: data.dayDate,
+        check_out: data.dayDate,
+        dog_name: data.dogName,
+        dog_age: data.dogAge,
+        dog_breed: data.dogSize || '',
+        neutered: data.neutered || 'לא צוין',
+        dog_temperament: data.dogTemperament || '',
+        notes: data.notes || '',
+        status: 'ממתין',
+        price_per_day: pricePerDay,
+        has_card_request: wantsCard ? true : false
+      };
+
+      try{
+        const { data: insertRes, error } = await supabase.from('orders').insert([orderData]).select();
+        if(error) throw error;
+
+        // WA to customer
+        const waMsg = `🐶 *הזמנה לגן כלבים – יום בודד*\n\nשלום ${data.ownerName}!\n\nתאריך: ${formatDateWithDay(data.dayDate)}\nסוג תשלום: ${customerCard.has_card ? 'כרטיסיה (100₪)' : 'חד-פעמי (130₪)'}\n${customerCard.has_card ? `יתרות כרטיסיה: ${customerCard.card_remaining}` : ''}\n${wantsCard ? '💳 בקשת רכישת כרטיסיה נרשמה ונאשר אותה ידנית.' : ''}\n\nנחזור לאישור סופי בהקדם.\n📞 לשאלות: 052-8366744`;
+        await sendWhatsAppMessage(phone, waMsg);
+
+        // WA to admin
+        const adminMsg = `🔔 *הזמנה חדשה – גן כלבים*\n👤 ${data.ownerName} | ${phone}\n🐕 ${data.dogName}\n📅 ${formatDateWithDay(data.dayDate)}\n💰 ${pricePerDay}₪ (${customerCard.has_card ? 'כרטיסיה' : 'חד-פעמי'})\n${wantsCard ? '💳 הלקוח בקש לרכוש כרטיסיה.' : ''}\n⏰ ${new Date().toLocaleString('he-IL')}`;
+        await sendWhatsAppMessage(ADMIN_PHONE, adminMsg);
+
+        const final = `
+          <div class="summary-box">
+            <h3>פרטי ההזמנה</h3>
+            <div class="summary-item"><span class="summary-label">שם הבעלים:</span><span class="summary-value">${data.ownerName}</span></div>
+            <div class="summary-item"><span class="summary-label">טלפון:</span><span class="summary-value">${phone}</span></div>
+            <div class="summary-item"><span class="summary-label">שם הכלב:</span><span class="summary-value">${data.dogName}</span></div>
+            <div class="summary-item"><span class="summary-label">תאריך:</span><span class="summary-value">${formatDateWithDay(data.dayDate)}</span></div>
+            <div class="summary-item"><span class="summary-label">סוג תשלום:</span><span class="summary-value">${customerCard.has_card ? 'כרטיסיה (100₪)' : 'חד-פעמי (130₪)'}</span></div>
+            <div class="summary-item"><span class="summary-label">מחיר:</span><span class="summary-value" style="color:#667eea; font-size:18px;">${pricePerDay}₪</span></div>
+          </div>`;
+        document.getElementById('finalSummary').innerHTML = final;
+
+        currentStep = 4; updateStepIndicator();
+      }catch(e){
+        alert('אירעה שגיאה בשליחת ההזמנה'); console.error(e);
+        btn.disabled = false; btn.textContent = 'שלח הזמנה ✓';
+      }
+    }
+
+    function resetForm(){
+      document.querySelectorAll('#bookingForm input, #bookingForm textarea').forEach(i=>{ if(i.type==='radio') i.checked=false; else i.value=''; });
+      document.getElementById('customerCardInfo').style.display='none';
+      document.getElementById('cardPurchaseContainer').style.display='none';
+      currentStep = 0; wantsCard=false; customerCard={has_card:false, card_remaining:0}; updateStepIndicator();
+    }
+
+    // Allow Enter key on phone input
+    document.getElementById('identificationPhone')?.addEventListener('keypress', e=>{ if(e.key==='Enter') identifyCustomer(); });
+  </script>
+</body>
+</html>
